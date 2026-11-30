@@ -1,6 +1,6 @@
 # 0009 Ollama installed from the window
 
-Status: specified
+Status: in progress
 
 ## Problem
 The window translates with Ollama (gemma4:12b) when it can, and otherwise falls back to NLLB.
