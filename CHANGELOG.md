@@ -5,6 +5,18 @@ important changes first. The section for a release opens its GitHub release note
 
 ## Unreleased
 
+- **Better translations without a terminal.** Before your first translation the window now
+  asks whether to get Ollama, which translated better than the offline translator in every
+  language pair we compared (it keeps names and set phrases right, and does not leave
+  sentences out or invent text on short song lines). **Get Ollama** downloads it into the app's
+  own folder (no admin rights, about 8 GB once on a Mac, mostly its model) with progress on the
+  progress bar; Stop pauses the download and the next Get Ollama resumes it. **Translate offline
+  now** translates as before and is remembered; the link "Better translations: get Ollama" above
+  the transcript brings the question back. With "also right after each run" ticked, the
+  question comes before the run starts. Ollama needs about 10 GB of free memory while it
+  translates and is 1.5–3 times slower, so on a computer with less than 16 GB the window
+  suggests staying offline. An Ollama you install yourself later is used instead, and finds the
+  model already downloaded.
 - **Read while it works.** The transcript now appears piece by piece while Whisper is still
   listening (about every half minute of speech), and the translation chunk by chunk, instead of
   all at once at the end. When a step finishes its text is replaced by the tidied-up final
@@ -14,8 +26,7 @@ important changes first. The section for a release opens its GitHub release note
   Homebrew, or the Ollama app not opened since a restart), the window now starts it when it
   translates and stops it again when you close the window, so you get Ollama's better
   translations instead of a message telling you to install it. If the window still has to
-  translate offline, the tip says what is missing (Ollama itself, its model, or that it did not
-  start), and it appears above the transcript instead of inside the translation, so "Copy all"
+  translate offline, a note says so, and it appears above the transcript instead of inside the translation, so "Copy all"
   no longer mixes it into the translated text.
 
 ## 0.4.1

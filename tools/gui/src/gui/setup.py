@@ -39,7 +39,9 @@ Later, the first time you use a feature, its model is downloaded:
 • transcription: 3.1 GB
 • song vocals: 0.3 GB
 • accent recognition: 0.1 GB
-• offline translation: 2.5 GB (not needed if you use Ollama)
+• offline translation: 2.5 GB
+
+Translations are better with Ollama, which also runs on this computer. It is not installed now: before your first translation the window asks whether to get it (8–10 GB once, and about 10 GB of free memory while it translates) or to translate offline.
 
 Everything then runs on this computer: nothing is uploaded, and no accounts or tokens are needed.
 
