@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from enum import Enum
 from pathlib import Path
 
 from . import setup
@@ -32,3 +33,22 @@ def save(changes: dict, file: Path | None = None) -> None:
         tmp.replace(file)
     except OSError:
         pass
+
+
+class Translator(Enum):
+    """What to translate with, as chosen in the question before the first translation."""
+
+    ASK = "ask"  # not chosen yet: ask when Ollama cannot translate
+    OLLAMA = "ollama"  # get Ollama; asks again when it is gone (uninstalled, model deleted)
+    OFFLINE = "offline"  # NLLB, without asking again
+
+
+def translator(file: Path | None = None) -> Translator:
+    try:
+        return Translator(load(file).get("translator"))
+    except ValueError:
+        return Translator.ASK
+
+
+def remember_translator(choice: Translator, file: Path | None = None) -> None:
+    save({"translator": choice.value}, file)

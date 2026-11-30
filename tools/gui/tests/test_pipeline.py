@@ -338,3 +338,17 @@ def test_settings_load_and_save(tmp_path):
     assert settings.load(file) == {}
     file.write_text("[1, 2]", encoding="utf-8")
     assert settings.load(file) == {}
+
+
+def test_translator_choice_is_remembered(tmp_path):
+    from gui import settings
+    from gui.settings import Translator
+
+    file = tmp_path / "settings.json"
+    assert settings.translator(file) is Translator.ASK  # missing means ask
+    settings.remember_translator(Translator.OFFLINE, file)
+    assert settings.translator(file) is Translator.OFFLINE
+    settings.remember_translator(Translator.OLLAMA, file)
+    assert settings.load(file)["translator"] == "ollama"
+    settings.save({"translator": "something else"}, file)
+    assert settings.translator(file) is Translator.ASK
