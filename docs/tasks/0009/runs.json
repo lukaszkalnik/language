@@ -1,4 +1,54 @@
 {
+  "cy-hywel/de/llm": {
+    "failures": {},
+    "peak_mb": 8461,
+    "seconds": 85.9
+  },
+  "cy-hywel/de/nllb": {
+    "failures": {},
+    "peak_mb": 4787,
+    "seconds": 27.7
+  },
+  "cy-hywel/en/llm": {
+    "failures": {},
+    "peak_mb": 8463,
+    "seconds": 73.0
+  },
+  "cy-hywel/en/nllb": {
+    "failures": {},
+    "peak_mb": 4798,
+    "seconds": 28.9
+  },
+  "cy-hywel/pl/llm": {
+    "failures": {},
+    "peak_mb": 8461,
+    "seconds": 88.0
+  },
+  "cy-hywel/pl/nllb": {
+    "failures": {},
+    "peak_mb": 4791,
+    "seconds": 25.5
+  },
+  "de-yannic/en/llm": {
+    "failures": {},
+    "peak_mb": 8491,
+    "seconds": 26.5
+  },
+  "de-yannic/en/nllb": {
+    "failures": {},
+    "peak_mb": 3788,
+    "seconds": 20.1
+  },
+  "de-yannic/pl/llm": {
+    "failures": {},
+    "peak_mb": 8460,
+    "seconds": 39.3
+  },
+  "de-yannic/pl/nllb": {
+    "failures": {},
+    "peak_mb": 3798,
+    "seconds": 22.2
+  },
   "en-adele/de/llm": {
     "failures": {},
     "peak_mb": 8642,
@@ -18,6 +68,58 @@
     "failures": {},
     "peak_mb": 3697,
     "seconds": 136.1
+  },
+  "en-hardfork/de/llm": {
+    "failures": {},
+    "peak_mb": 8466,
+    "seconds": 112.5
+  },
+  "en-hardfork/de/nllb": {
+    "failures": {},
+    "peak_mb": 4790,
+    "seconds": 41.7
+  },
+  "en-hardfork/pl/llm": {
+    "failures": {},
+    "peak_mb": 8464,
+    "seconds": 129.4
+  },
+  "en-hardfork/pl/nllb": {
+    "failures": {},
+    "peak_mb": 4795,
+    "seconds": 42.7
+  },
+  "eu-jon/de/llm": {
+    "failures": {},
+    "peak_mb": 8462,
+    "seconds": 63.7
+  },
+  "eu-jon/de/nllb": {
+    "failures": {},
+    "peak_mb": 4788,
+    "seconds": 25.6
+  },
+  "eu-jon/en/llm": {
+    "failures": {},
+    "peak_mb": 8462,
+    "seconds": 57.2
+  },
+  "eu-jon/en/nllb": {
+    "failures": {
+      "long": 1
+    },
+    "peak_mb": 4797,
+    "seconds": 56.8
+  },
+  "eu-jon/pl/llm": {
+    "failures": {},
+    "peak_mb": 8465,
+    "seconds": 128.2
+  },
+  "eu-jon/pl/nllb": {
+    "failures": {},
+    "peak_mb": 4787,
+    "seconds": 25.5
   },
   "fr-stromae/de/llm": {
     "failures": {},
@@ -48,6 +150,26 @@
     "failures": {},
     "peak_mb": 3723,
     "seconds": 44.6
+  },
+  "pl-marta/de/llm": {
+    "failures": {},
+    "peak_mb": 9235,
+    "seconds": 61.4
+  },
+  "pl-marta/de/nllb": {
+    "failures": {},
+    "peak_mb": 4789,
+    "seconds": 28.8
+  },
+  "pl-marta/en/llm": {
+    "failures": {},
+    "peak_mb": 8679,
+    "seconds": 48.8
+  },
+  "pl-marta/en/nllb": {
+    "failures": {},
+    "peak_mb": 4779,
+    "seconds": 25.5
   },
   "sv-easy/de/llm": {
     "failures": {},
