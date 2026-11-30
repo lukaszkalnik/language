@@ -1,0 +1,264 @@
+{
+  "en-adele/de/llm": {
+    "failures": {},
+    "peak_mb": 8642,
+    "seconds": 77.4
+  },
+  "en-adele/de/nllb": {
+    "failures": {},
+    "peak_mb": 3683,
+    "seconds": 117.6
+  },
+  "en-adele/pl/llm": {
+    "failures": {},
+    "peak_mb": 8451,
+    "seconds": 78.4
+  },
+  "en-adele/pl/nllb": {
+    "failures": {},
+    "peak_mb": 3697,
+    "seconds": 136.1
+  },
+  "fr-stromae/de/llm": {
+    "failures": {},
+    "peak_mb": 8449,
+    "seconds": 70.0
+  },
+  "fr-stromae/de/nllb": {
+    "failures": {},
+    "peak_mb": 3723,
+    "seconds": 44.6
+  },
+  "fr-stromae/en/llm": {
+    "failures": {},
+    "peak_mb": 8449,
+    "seconds": 56.2
+  },
+  "fr-stromae/en/nllb": {
+    "failures": {},
+    "peak_mb": 3675,
+    "seconds": 57.4
+  },
+  "fr-stromae/pl/llm": {
+    "failures": {},
+    "peak_mb": 8449,
+    "seconds": 73.2
+  },
+  "fr-stromae/pl/nllb": {
+    "failures": {},
+    "peak_mb": 3723,
+    "seconds": 44.6
+  },
+  "sv-easy/de/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 67.6
+  },
+  "sv-easy/de/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 26.5
+  },
+  "sv-easy/en/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 52.0
+  },
+  "sv-easy/en/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 28.8
+  },
+  "sv-easy/pl/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 77.8
+  },
+  "sv-easy/pl/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 27.5
+  },
+  "sv-ekot/de/llm": {
+    "failures": {},
+    "peak_mb": 8452,
+    "seconds": 37.1
+  },
+  "sv-ekot/de/nllb": {
+    "failures": {},
+    "peak_mb": 3780,
+    "seconds": 25.5
+  },
+  "sv-ekot/en/llm": {
+    "failures": {},
+    "peak_mb": 8449,
+    "seconds": 29.6
+  },
+  "sv-ekot/en/nllb": {
+    "failures": {},
+    "peak_mb": 3773,
+    "seconds": 23.3
+  },
+  "sv-ekot/pl/llm": {
+    "failures": {},
+    "peak_mb": 8450,
+    "seconds": 45.6
+  },
+  "sv-ekot/pl/nllb": {
+    "failures": {},
+    "peak_mb": 3780,
+    "seconds": 25.5
+  },
+  "sv-hakan/de/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 26.4
+  },
+  "sv-hakan/de/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 23.5
+  },
+  "sv-hakan/en/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 22.3
+  },
+  "sv-hakan/en/nllb": {
+    "failures": {
+      "long": 1
+    },
+    "peak_mb": 1651,
+    "seconds": 26.0
+  },
+  "sv-hakan/pl/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 31.7
+  },
+  "sv-hakan/pl/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 24.9
+  },
+  "sv-maggio/de/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 26.3
+  },
+  "sv-maggio/de/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 25.0
+  },
+  "sv-maggio/en/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 23.6
+  },
+  "sv-maggio/en/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 28.2
+  },
+  "sv-maggio/pl/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 31.6
+  },
+  "sv-maggio/pl/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 25.0
+  },
+  "sv-mannelig/de/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 30.0
+  },
+  "sv-mannelig/de/nllb": {
+    "failures": {},
+    "peak_mb": 1652,
+    "seconds": 25.0
+  },
+  "sv-mannelig/en/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 25.7
+  },
+  "sv-mannelig/en/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 24.8
+  },
+  "sv-mannelig/pl/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 32.2
+  },
+  "sv-mannelig/pl/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 27.1
+  },
+  "sv-podd/de/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 101.4
+  },
+  "sv-podd/de/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 32.5
+  },
+  "sv-podd/en/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 78.7
+  },
+  "sv-podd/en/nllb": {
+    "failures": {},
+    "peak_mb": 1652,
+    "seconds": 30.5
+  },
+  "sv-podd/pl/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 110.2
+  },
+  "sv-podd/pl/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 31.8
+  },
+  "sv-regering/de/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 54.2
+  },
+  "sv-regering/de/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 26.8
+  },
+  "sv-regering/en/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 38.8
+  },
+  "sv-regering/en/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 26.2
+  },
+  "sv-regering/pl/llm": {
+    "failures": {},
+    "peak_mb": 674,
+    "seconds": 60.2
+  },
+  "sv-regering/pl/nllb": {
+    "failures": {},
+    "peak_mb": 1651,
+    "seconds": 28.3
+  }
+}
