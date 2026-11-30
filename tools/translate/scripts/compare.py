@@ -187,18 +187,22 @@ def run(args: argparse.Namespace) -> None:
 def failures(source: str, output: str) -> dict[str, int]:
     """Lines that look wrong, counted by kind, to be looked at by hand.
 
-    missing: a line without translation; long: far longer than its source (an added comment,
-    or a model repeating itself); repeats: the same word four times in a row, not in the source;
-    lines: the output's line count differs from the source's.
+    missing: a line without translation; short: a line of 8 words or more translated with
+    under 70 % of its words (a sentence left out); long: far longer than its source (an added
+    comment, or a model repeating itself); repeats: the same word four times in a row, not in
+    the source; lines: the output's line count differs from the source's.
     """
     src, out = source.splitlines(), output.splitlines()
     found: Counter[str] = Counter()
     if len(src) != len(out):
         found["lines"] += 1
     for s, o in zip(src, out, strict=False):
+        words, translated = len(s.split()), len(o.split())
         if s.strip() and not o.strip():
             found["missing"] += 1
-        elif len(o.split()) > 2.5 * len(s.split()) + 4:
+        elif words >= 8 and translated < 0.7 * words:
+            found["short"] += 1
+        elif translated > 2.5 * words + 4:
             found["long"] += 1
         if repeats(o) and not repeats(s):
             found["repeats"] += 1
@@ -295,9 +299,9 @@ def tally(pairs: list[tuple[Item, str]], runs: dict, picks: dict) -> dict[str, s
         records = [runs[f"{i.id}/{t}/{backend}"] for i, t in pairs if f"{i.id}/{t}/{backend}" in runs]
         row[f"s {name}"] = f"{sum(r['seconds'] for r in records) / max(1, len(records)):.0f}"
         row[f"MB {name}"] = str(max((r["peak_mb"] for r in records), default=0))
-        bad = Counter[str]()
-        for r in records:
-            bad.update(r["failures"])
+        bad = Counter[str]()  # checked again here, so a new check covers earlier runs too
+        for i, t in pairs:
+            bad.update(failures(i.text("source.txt") or "", i.text(f"{backend}.{t}.txt") or ""))
         row[f"failures {name}"] = ", ".join(f"{k} {v}" for k, v in sorted(bad.items())) or "-"
     return row
 

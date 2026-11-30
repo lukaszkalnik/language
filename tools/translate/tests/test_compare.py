@@ -33,6 +33,8 @@ def test_failures_counts_missing_long_repeating_lines_and_a_wrong_line_count():
     assert compare.failures(source, output) == {"lines": 1, "missing": 1, "repeats": 1}
     long = "This is the translation. Note: the speaker seems to refer to an earlier conversation here."
     assert compare.failures("Hej då", long) == {"long": 1}
+    left_out = "Hej, jag heter Marta. Jag kommer från en liten stad nära Białystok."
+    assert compare.failures(left_out, "Hi, my name is Marta.") == {"short": 1}
 
 
 def test_repeats_in_the_source_are_not_failures():
