@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
-from . import livetext, ollama, settings, setup
+from . import livetext, offer, ollama, settings, setup
 from .languages import LANGUAGES, accent_possible, choice_code, choice_for, language_name, spoken_choices
 from .pipeline import (
     Cancelled,
@@ -264,6 +264,7 @@ class App:
         self.translation_title.set(f"Translation into {name}" if name else "Translation")
         hint = "" if not result.transcript.strip() else "Choose a language above and press Translate."
         self._fill(self.translation, format_translation(result) or hint)
+        offer.link(self.summary, lambda: self.translate_now(again=True))
 
     def _spoken_code(self) -> str | None:
         return choice_code(self.spoken.get())
@@ -346,8 +347,12 @@ class App:
             self.status.set("Paste a URL first.")
             return
         start, end = self.slider.bounds() if url == self._info_url else (None, None)
+        get_ollama = offer.ask(self.root) if self.translate.get() else False  # asked before, not during the run
+        if get_ollama is None:
+            return
         opts = Options(url=url, kind=self.kind.get(), translate_to=self._language_code() if self.translate.get() else None,
-                       language=self._spoken_code(), accent=self.accent.get(), start=start, end=end)
+                       language=self._spoken_code(), accent=self.accent.get(), start=start, end=end,
+                       get_ollama=get_ollama)
         self.result = None
         self._set_output("")
         self.transcript_title.set("Transcript" + (f" {format_time(start or 0)}–{format_time(end) if end else 'end'}"
@@ -372,10 +377,16 @@ class App:
 
         threading.Thread(target=work, daemon=True).start()
 
-    def translate_now(self) -> None:
-        """Translate the transcript already shown; a new language replaces the translation."""
+    def translate_now(self, again: bool = False) -> None:
+        """Translate the transcript already shown; a new language replaces the translation.
+
+        Asks first whether to get Ollama when it cannot translate yet (`again`: even after offline was chosen).
+        """
         to = self._language_code()
         if self.runner is not None or self.result is None or not to:
+            return
+        get_ollama = offer.ask(self.root, again)
+        if get_ollama is None:
             return
         result = dataclasses.replace(self.result)
         self._job = "translate"
@@ -388,7 +399,7 @@ class App:
 
         def work():
             try:
-                self.events.put(("translated", runner.translate(result, to)))
+                self.events.put(("translated", runner.translate(result, to, get_ollama)))
             except Cancelled:
                 self.events.put(("stopped", None))
             except StepFailed as exc:
