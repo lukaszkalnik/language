@@ -80,15 +80,21 @@ def run_tool(tool: str, args: list[str]) -> tuple[str, float, int]:
     with tempfile.TemporaryFile() as out:
         began = time.monotonic()
         proc = subprocess.Popen([command(tool), *args], stdin=subprocess.DEVNULL, stdout=out)
-        _, status, usage = os.wait4(proc.pid, 0)
+        peak = 0
+        while True:  # sampled: RSS leaves out what PyTorch keeps in Metal (MPS) memory
+            pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
+            if pid:
+                break
+            peak = max(peak, footprint(proc.pid))
+            time.sleep(1)
         proc.returncode = os.waitstatus_to_exitcode(status)
         seconds = time.monotonic() - began
         if proc.returncode:
             raise RuntimeError(f"{tool} {' '.join(args)} failed ({proc.returncode})")
         out.seek(0)
         text = out.read().decode("utf-8")
-    peak = usage.ru_maxrss if sys.platform == "darwin" else usage.ru_maxrss * 1024
-    return text, seconds, peak
+    rss = usage.ru_maxrss if sys.platform == "darwin" else usage.ru_maxrss * 1024
+    return text, seconds, max(peak, rss)
 
 
 def ollama(path: str, body: dict | None = None) -> dict:
@@ -98,9 +104,35 @@ def ollama(path: str, body: dict | None = None) -> dict:
         return json.loads(resp.read().splitlines()[-1] or b"{}")
 
 
+def footprint(pid: int) -> int:
+    """A process's peak physical footprint in bytes (as Activity Monitor counts memory, GPU included).
+
+    macOS only; 0 elsewhere or when the process is gone.
+    """
+    try:
+        out = subprocess.run(["footprint", "-p", str(pid)], capture_output=True, text=True, check=False).stdout
+    except OSError:
+        return 0
+    units = {"B": 1, "KB": 2**10, "MB": 2**20, "GB": 2**30}
+    for line in out.splitlines():
+        name, _, value = line.strip().partition(": ")
+        if name == "phys_footprint_peak" and len(value.split()) == 2:
+            number, unit = value.split()
+            return int(float(number) * units.get(unit, 1))
+    return 0
+
+
 def ollama_memory() -> int:
-    """Memory the loaded model takes in Ollama's server, in bytes (the translate process is small)."""
-    return sum(m.get("size", 0) for m in ollama("/api/ps").get("models", []) if m.get("name") == MODEL)
+    """Memory of Ollama's model runner in bytes (/api/ps leaves out most of it; translate is small).
+
+    The weights are a mapped file: resident, but outside the footprint, so the larger of the two.
+    """
+    found = subprocess.run(["pgrep", "-f", "llama-server|ollama runner"], capture_output=True, text=True, check=False)
+    sizes = [0]
+    for pid in found.stdout.split():
+        rss = subprocess.run(["ps", "-o", "rss=", "-p", pid], capture_output=True, text=True, check=False).stdout
+        sizes += [footprint(int(pid)), int(rss.strip() or 0) * 1024]
+    return max(sizes)
 
 
 def add(args: argparse.Namespace) -> None:
@@ -143,7 +175,7 @@ def run(args: argparse.Namespace) -> None:
     for backend in BACKENDS:
         for item, target in product(items(), targets):
             key = f"{item.id}/{target}/{backend}"
-            if target == item.language or (key in runs and not args.again):
+            if target == item.language or (args.only and item.id not in args.only) or (key in runs and not args.again):
                 continue
             print(f"== {key}", file=sys.stderr, flush=True)
             runs[key] = translate_one(item, target, backend)
@@ -178,17 +210,14 @@ def repeats(line: str, times: int = 4) -> bool:
     return any(len(set(words[i:i + times])) == 1 for i in range(len(words) - times + 1))
 
 
-def char_ngrams(text: str, n: int) -> Counter[str]:
-    s = "".join(text.split())
-    return Counter(s[i:i + n] for i in range(len(s) - n + 1))
-
-
 def chrf(hypotheses: list[str], references: list[str], order: int = 6, beta: float = 2.0) -> float:
     """chrF (Popović 2015, as sacreBLEU computes it: whitespace removed), 0-100, over all pairs."""
     match, hyp, ref = [0] * order, [0] * order, [0] * order
     for h, r in zip(hypotheses, references, strict=True):
+        h, r = "".join(h.split()), "".join(r.split())
         for n in range(1, order + 1):
-            hc, rc = char_ngrams(h, n), char_ngrams(r, n)
+            hc = Counter(h[i:i + n] for i in range(len(h) - n + 1))
+            rc = Counter(r[i:i + n] for i in range(len(r) - n + 1))
             match[n - 1] += sum((hc & rc).values())
             hyp[n - 1] += hc.total()
             ref[n - 1] += rc.total()
@@ -314,6 +343,7 @@ def main(argv: list[str] | None = None) -> None:
         p.set_defaults(func=func)
         if name == "run":
             p.add_argument("--again", action="store_true", help="translate again what is translated already")
+            p.add_argument("--only", nargs="+", metavar="ID", help="only these items")
     args = parser.parse_args(argv)
     args.func(args)
 
