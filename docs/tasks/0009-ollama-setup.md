@@ -101,40 +101,68 @@ is in `OLLAMA_BETTER`, the window asks first, once:
     `ollama` binary? macOS quarantines files only when they are downloaded by a browser, so a
     download over `urllib` should run; check on a clean Mac.
 
-## Measurement (in progress)
+## Measurement
 
-Material in [0009/](0009/): 14 transcripts from the window's steps (7 Swedish: 4 speech,
-3 songs; French and English songs; Welsh, Basque, Polish, German and English speech),
-each into en, de and pl with both backends (`compare.py run`), 38 pairs on the blind page
-`0009/compare.html`. Still missing: the user's picks (`picks.json`) and references (`ref.*.txt`).
+Material in [0009/](0009/): 14 transcripts made as the window makes them (7 Swedish: 4 speech,
+3 songs; French and English songs; Welsh, Basque, Polish, German and English speech), each
+translated into en, de and pl with both backends by `tools/translate/scripts/compare.py` on
+the 16 GB Mac: 38 pairs, shown blind in `0009/compare.html`.
 
-Measured on the 16 GB Mac (M-series): NLLB 600M 3.7–4.8 GB at its peak and 20–30 s per
-transcript (most of it loading the model); gemma4:12b 8.5–9.2 GB (7.5 GB of it the mapped
-weights) and 40–130 s. The automatic checks (`compare.py report`) count "short" lines
-(under 70 % of the source's words) for NLLB 25 times, for Ollama 12; into Polish both are
-flagged often, since Polish needs fewer words, so that column only hints.
+The picks in `0009/picks.json` are Claude's (asked for by the user, who may overrule them on
+the page); no references were written, so there is no chrF column. `s`: mean seconds per
+transcript; `MB`: peak memory (NLLB: the translate process, Metal memory included;
+Ollama: its model runner, the mapped weights included); failures: lines flagged by the
+automatic checks (into Polish both get "short" often, since Polish needs fewer words).
 
-**Preliminary reading (Claude, before the user's picks; not the decision):** Ollama is better
-in every language read so far, mostly because NLLB loses content rather than because its
-wording is worse:
-- NLLB leaves sentences out: the German speaker's first sentence, the Polish speaker's
-  "Nazywa się Supraśl…", the second sentence of the Swedish news item into Polish.
-- NLLB invents text on short song lines: Håkan Hellström's "Göteborg" became "This Regulation
+| pair | texts | picked NLLB / Ollama / same / both bad | s NLLB | MB NLLB | failures NLLB | s Ollama | MB Ollama | failures Ollama |
+|---|---|---|---|---|---|---|---|---|
+| cy → de | 1 | 0 / 1 / 0 / 0 | 28 | 4787 | - | 86 | 8461 | - |
+| cy → en | 1 | 0 / 1 / 0 / 0 | 29 | 4798 | - | 73 | 8463 | - |
+| cy → pl | 1 | 0 / 1 / 0 / 0 | 26 | 4791 | short 1 | 88 | 8461 | - |
+| de → en | 1 | 0 / 1 / 0 / 0 | 20 | 3788 | short 1 | 26 | 8491 | - |
+| de → pl | 1 | 0 / 1 / 0 / 0 | 22 | 3798 | short 2 | 39 | 8460 | - |
+| en → de | 2 | 0 / 2 / 0 / 0 | 80 | 4790 | - | 95 | 8642 | - |
+| en → pl | 2 | 0 / 2 / 0 / 0 | 89 | 4795 | short 8 | 104 | 8464 | short 7 |
+| eu → de | 1 | 0 / 1 / 0 / 0 | 26 | 4788 | - | 64 | 8462 | - |
+| eu → en | 1 | 0 / 1 / 0 / 0 | 57 | 4797 | long 1 | 57 | 8462 | - |
+| eu → pl | 1 | 0 / 1 / 0 / 0 | 26 | 4787 | - | 128 | 8465 | - |
+| fr → de | 1 | 0 / 1 / 0 / 0 | 45 | 3723 | - | 70 | 8449 | - |
+| fr → en | 1 | 0 / 1 / 0 / 0 | 57 | 3675 | - | 56 | 8449 | - |
+| fr → pl | 1 | 0 / 1 / 0 / 0 | 45 | 3723 | - | 73 | 8449 | - |
+| pl → de | 1 | 0 / 1 / 0 / 0 | 29 | 4789 | - | 61 | 9235 | - |
+| pl → en | 1 | 0 / 1 / 0 / 0 | 26 | 4779 | - | 49 | 8679 | - |
+| sv → de | 7 | 0 / 7 / 0 / 0 | 26 | 3780 | short 1 | 49 | 8452 | - |
+| sv → en | 7 | 0 / 7 / 0 / 0 | 27 | 3773 | long 1, short 2 | 39 | 8449 | short 1 |
+| sv → pl | 7 | 0 / 7 / 0 / 0 | 27 | 3780 | short 10 | 56 | 8450 | short 4 |
+
+**Ollama was better in all 38 pairs.** NLLB's losses are mostly not wording but content:
+- It leaves sentences out of a paragraph: the German speaker's first sentence, the Polish
+  speaker's "Nazywa się Supraśl…", "Det tycker jag är en vinst" in the podcast, half of the
+  easy-Swedish dialogue into Polish.
+- It invents text on short song lines: Håkan Hellström's "Göteborg" became "This Regulation
   shall enter into force on the twentieth day following that of its publication in the
   Official Journal of the European Union."
-- NLLB mistranslates names and set phrases that the LLM keeps: Białystok → "Belarus",
-  Södertörn → "the South Tower", "hårresande" → "hair travel".
-- Ollama's own faults: in Basque it smooths an unclear transcript into a plausible but
-  invented sentence ("today is my birthday … many gifts"), where NLLB gives visible nonsense;
-  in Welsh both make about as many mistakes (Ollama: "reader" for broadcaster, "West Wales";
-  NLLB: "Hywel Valley", "County Fone"). Into Polish it leaves Swedish party names untranslated.
+- It gets names, set phrases and meaning wrong where the LLM does not: Białystok → "Belarus",
+  Södertörn → "the South Tower", "hårresande" → "hair travel", "huissier" → "police officer",
+  "Herr Mannelig" → "Mr. Manly", "nettoutvandring" → "Netto-Einwanderung"; it mixes formal
+  "Sie" into German lyrics.
+- Ollama's own faults: it smooths an unclear Basque transcript into plausible invented
+  sentences ("today is my birthday … many gifts"), where NLLB's nonsense at least looks
+  wrong; Welsh is weak in both (Ollama: "reader" for broadcaster, "the language of the
+  Choir"/"Elfen"); into Polish it leaves Swedish party names untranslated; "friade" (proposed)
+  became "freed".
 
-If the picks agree, `OLLAMA_BETTER` covers every source language NLLB handles, i.e. the
-question is asked for every translation (not per language); Welsh and Basque are the
-uncertain ones.
+Cost: Ollama needs about 8.5–9.2 GB while it translates against NLLB's 3.7–4.8 GB, and takes
+1.5–3 times as long (40–130 s against 20–30 s per transcript of 1–3 minutes).
+
+**Decision:** Ollama is better for every source language NLLB covers, the rare ones too
+(Welsh, Basque: worse in both, still better with Ollama). So `OLLAMA_BETTER` is not a list:
+the window asks before the first translation whatever the source language, and the
+"source language outside `OLLAMA_BETTER`" case in the Proposal falls away. The tip's
+"Ollama translates better" stays.
 
 ## Done when
-- The comparison is done and its table and decision are in this file; `OLLAMA_BETTER` follows
+- ✅ The comparison is done and its table and decision are in this file; `OLLAMA_BETTER` follows
   it (or the offer is dropped, see Proposal).
 - Unit tests (no network): progress parsing of `/api/pull` lines, checksum refusal, the
   binary search order including the data folder, when the question is asked (per status,
