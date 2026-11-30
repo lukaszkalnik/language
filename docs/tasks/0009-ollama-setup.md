@@ -101,6 +101,38 @@ is in `OLLAMA_BETTER`, the window asks first, once:
     `ollama` binary? macOS quarantines files only when they are downloaded by a browser, so a
     download over `urllib` should run; check on a clean Mac.
 
+## Measurement (in progress)
+
+Material in [0009/](0009/): 14 transcripts from the window's steps (7 Swedish: 4 speech,
+3 songs; French and English songs; Welsh, Basque, Polish, German and English speech),
+each into en, de and pl with both backends (`compare.py run`), 38 pairs on the blind page
+`0009/compare.html`. Still missing: the user's picks (`picks.json`) and references (`ref.*.txt`).
+
+Measured on the 16 GB Mac (M-series): NLLB 600M 3.7–4.8 GB at its peak and 20–30 s per
+transcript (most of it loading the model); gemma4:12b 8.5–9.2 GB (7.5 GB of it the mapped
+weights) and 40–130 s. The automatic checks (`compare.py report`) count "short" lines
+(under 70 % of the source's words) for NLLB 25 times, for Ollama 12; into Polish both are
+flagged often, since Polish needs fewer words, so that column only hints.
+
+**Preliminary reading (Claude, before the user's picks; not the decision):** Ollama is better
+in every language read so far, mostly because NLLB loses content rather than because its
+wording is worse:
+- NLLB leaves sentences out: the German speaker's first sentence, the Polish speaker's
+  "Nazywa się Supraśl…", the second sentence of the Swedish news item into Polish.
+- NLLB invents text on short song lines: Håkan Hellström's "Göteborg" became "This Regulation
+  shall enter into force on the twentieth day following that of its publication in the
+  Official Journal of the European Union."
+- NLLB mistranslates names and set phrases that the LLM keeps: Białystok → "Belarus",
+  Södertörn → "the South Tower", "hårresande" → "hair travel".
+- Ollama's own faults: in Basque it smooths an unclear transcript into a plausible but
+  invented sentence ("today is my birthday … many gifts"), where NLLB gives visible nonsense;
+  in Welsh both make about as many mistakes (Ollama: "reader" for broadcaster, "West Wales";
+  NLLB: "Hywel Valley", "County Fone"). Into Polish it leaves Swedish party names untranslated.
+
+If the picks agree, `OLLAMA_BETTER` covers every source language NLLB handles, i.e. the
+question is asked for every translation (not per language); Welsh and Basque are the
+uncertain ones.
+
 ## Done when
 - The comparison is done and its table and decision are in this file; `OLLAMA_BETTER` follows
   it (or the offer is dropped, see Proposal).
