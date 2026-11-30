@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from tkinter import ttk
 
-from .pipeline import jump_choice
+from .languages import jump_choice
 
 
 class Selector(ttk.Combobox):

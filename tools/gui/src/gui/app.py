@@ -13,24 +13,19 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 from . import livetext, ollama, settings, setup
+from .languages import LANGUAGES, accent_possible, choice_code, choice_for, language_name, spoken_choices
 from .pipeline import (
-    LANGUAGES,
     Cancelled,
     InfoQuery,
     Options,
     Result,
     Runner,
     StepFailed,
-    accent_possible,
-    choice_code,
-    choice_for,
     format_result,
     format_summary,
     format_transcript,
     format_translation,
-    language_name,
     looks_like_input,
-    spoken_choices,
 )
 from .rangeslider import RangeSlider
 from .selector import Selector

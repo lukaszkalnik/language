@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gui import ollama, pipeline
+from gui import languages, ollama, pipeline
 from gui.pipeline import Options, Runner, StepFailed
 
 # Stands in for the real tools: behaves by tool name, takes no models.
@@ -92,9 +92,9 @@ def test_translate_args_pass_only_known_source_languages():
 
 
 def test_detected_language_and_last_error():
-    assert pipeline.detected_language("Mode: speech\nLanguage: de (91%); also found: en\n") == "de"
-    assert pipeline.detected_language("Language: en (set with --language)") == "en"
-    assert pipeline.detected_language("nothing here") is None
+    assert languages.detected_language("Mode: speech\nLanguage: de (91%); also found: en\n") == "de"
+    assert languages.detected_language("Language: en (set with --language)") == "en"
+    assert languages.detected_language("nothing here") is None
     assert pipeline.last_error("progress\nx: error: boom\nmore") == "x: error: boom"
     assert pipeline.last_error("") == "failed without a message"
 
@@ -202,7 +202,7 @@ def test_failure_reports_the_error_line(fake, monkeypatch):
 def test_languages_are_known_to_translate():
     from translate.languages import LANGUAGES
 
-    assert set(pipeline.LANGUAGES) <= set(LANGUAGES)
+    assert set(languages.LANGUAGES) <= set(LANGUAGES)
 
 
 def test_parse_line():
@@ -240,11 +240,11 @@ def test_run_streams_text_as_the_tools_report_it(fake, monkeypatch):
 
 
 def test_describe_language():
-    assert pipeline.describe_language("Language: br (81%); also found: fr (19%)") == (
+    assert languages.describe_language("Language: br (81%); also found: fr (19%)") == (
         "Breton (br, 81%); also French (fr, 19%)")
-    assert pipeline.describe_language("Language: de (set with --language)") == "German (de, chosen)"
-    assert pipeline.describe_language("Language: xx (50%)") == "xx (xx, 50%)"
-    assert pipeline.describe_language("Mode: speech") is None
+    assert languages.describe_language("Language: de (set with --language)") == "German (de, chosen)"
+    assert languages.describe_language("Language: xx (50%)") == "xx (xx, 50%)"
+    assert languages.describe_language("Mode: speech") is None
 
 
 def test_reported_duration():
@@ -301,27 +301,27 @@ def test_run_warns_about_other_languages(fake, monkeypatch):
 
 
 def test_spoken_language_choices():
-    choices = pipeline.spoken_choices()
+    choices = languages.spoken_choices()
     assert choices[0] == "Automatic" and "Breton (br)" in choices and "English (en)" in choices
-    assert len(choices) == len(pipeline.WHISPER_CODES) + 1 == 101
-    assert all(pipeline.language_name(c) != c for c in pipeline.WHISPER_CODES)  # every one has a name
+    assert len(choices) == len(languages.WHISPER_CODES) + 1 == 101
+    assert all(languages.language_name(c) != c for c in languages.WHISPER_CODES)  # every one has a name
     assert choices[1:] == sorted(choices[1:], key=str.casefold)
-    assert pipeline.choice_code("Breton (br)") == "br" and pipeline.choice_code("Automatic") is None
-    assert pipeline.choice_code("Klingon (tlh)") is None
-    assert pipeline.choice_for("br") == "Breton (br)"
-    assert pipeline.choice_for(None) == pipeline.choice_for("tlh") == "Automatic"
-    assert pipeline.accent_possible(None) and pipeline.accent_possible("en")
-    assert not pipeline.accent_possible("br")
+    assert languages.choice_code("Breton (br)") == "br" and languages.choice_code("Automatic") is None
+    assert languages.choice_code("Klingon (tlh)") is None
+    assert languages.choice_for("br") == "Breton (br)"
+    assert languages.choice_for(None) == languages.choice_for("tlh") == "Automatic"
+    assert languages.accent_possible(None) and languages.accent_possible("en")
+    assert not languages.accent_possible("br")
 
 
 def test_typing_a_letter_jumps_to_the_next_language():
     choices = ["Automatic", "Basque (eu)", "Belarusian (be)", "Breton (br)", "Catalan (ca)"]
-    assert pipeline.jump_choice(choices, "Automatic", "b") == "Basque (eu)"
-    assert pipeline.jump_choice(choices, "Basque (eu)", "B") == "Belarusian (be)"
-    assert pipeline.jump_choice(choices, "Breton (br)", "b") == "Basque (eu)"  # round to the first
-    assert pipeline.jump_choice(choices, "Breton (br)", "c") == "Catalan (ca)"
-    assert pipeline.jump_choice(choices, "Breton (br)", "z") is None
-    assert pipeline.jump_choice(choices, "Breton (br)", "") is None
+    assert languages.jump_choice(choices, "Automatic", "b") == "Basque (eu)"
+    assert languages.jump_choice(choices, "Basque (eu)", "B") == "Belarusian (be)"
+    assert languages.jump_choice(choices, "Breton (br)", "b") == "Basque (eu)"  # round to the first
+    assert languages.jump_choice(choices, "Breton (br)", "c") == "Catalan (ca)"
+    assert languages.jump_choice(choices, "Breton (br)", "z") is None
+    assert languages.jump_choice(choices, "Breton (br)", "") is None
 
 
 def test_settings_load_and_save(tmp_path):
