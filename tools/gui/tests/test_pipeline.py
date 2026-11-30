@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gui import languages, ollama, pipeline
+from gui import languages, ollama, ollama_get, pipeline
 from gui.pipeline import Options, Runner, StepFailed
 
 # Stands in for the real tools: behaves by tool name, takes no models.
@@ -150,6 +150,60 @@ def test_translate_afterwards_without_transcribing_again(fake, monkeypatch):
     assert tools == ["translate", "translate"]
     assert [v for k, v in events if k == "step"] == [(1, 1, "Translating")] * 2
     assert result.transcript.strip() == "hello world"
+
+
+def test_run_gets_ollama_after_transcribing_and_before_translating(fake, monkeypatch):
+    order = []
+
+    def get(report, cancelled):
+        order.append("get ollama")
+        report("progress", (0.5, "Downloading the translation model"))
+        return ollama.Status.READY
+
+    monkeypatch.setattr(ollama, "status", lambda: pytest.fail("checked before getting it"))
+    monkeypatch.setattr(ollama_get, "get", get)
+    events = []
+
+    def command(tool):
+        order.append(tool)
+        return fake(tool)
+
+    result = Runner(lambda kind, value: events.append((kind, value)), command=command).run(
+        Options("URL", "speech", "de", get_ollama=True))
+    assert order == ["transcribe", "get ollama", "translate"]
+    assert [v for k, v in events if k == "step"] == [(1, 3, "Transcribing"), (2, 3, "Getting Ollama"),
+                                                     (3, 3, "Translating")]
+    assert ("progress", (0.5, "Downloading the translation model")) in events
+    assert result.translation_notes == []  # translated with Ollama: no tip
+
+
+def test_translate_gets_ollama_first_when_asked(fake, monkeypatch):
+    monkeypatch.setattr(ollama, "status", lambda: ollama.Status.READY)
+    result = Runner(command=fake).run(Options("URL"))
+    gets = []
+    monkeypatch.setattr(ollama_get, "get", lambda report, cancelled: gets.append(1) or ollama.Status.READY)
+    events = []
+    Runner(lambda kind, value: events.append((kind, value)), command=fake).translate(result, "de", get_ollama=True)
+    assert gets == [1]
+    assert [v for k, v in events if k == "step"] == [(1, 2, "Getting Ollama"), (2, 2, "Translating")]
+
+
+def test_stop_while_getting_ollama(fake, monkeypatch):
+    def get(report, cancelled):
+        runner.cancel()
+        assert cancelled()
+        raise pipeline.Cancelled
+
+    monkeypatch.setattr(ollama_get, "get", get)
+    runner = Runner(command=fake)
+    with pytest.raises(pipeline.Cancelled):
+        runner.run(Options("URL", "speech", "de", get_ollama=True))
+
+
+def test_plan_gets_ollama_only_for_a_translation():
+    steps = pipeline.plan(Options("URL", "speech", "de", get_ollama=True))
+    assert [t for t, _ in steps] == ["transcribe", "ollama", "translate"]
+    assert [t for t, _ in pipeline.plan(Options("URL", get_ollama=True))] == ["transcribe"]
 
 
 def test_translate_needs_a_transcript(fake):

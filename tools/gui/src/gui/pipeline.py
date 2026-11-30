@@ -16,7 +16,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import ollama, setup
+from . import ollama, ollama_get, setup
+from .errors import Cancelled, StepFailed
 from .languages import (
     LANGUAGES,
     accent_possible,
@@ -28,14 +29,6 @@ from .languages import (
 from .timerange import range_args
 
 
-class Cancelled(Exception):
-    pass
-
-
-class StepFailed(Exception):
-    pass
-
-
 @dataclass
 class Options:
     url: str
@@ -45,6 +38,7 @@ class Options:
     start: float | None = None  # None: from the beginning
     end: float | None = None  # None: to the end
     language: str | None = None  # the spoken language, chosen; None: detect it
+    get_ollama: bool = False  # install Ollama and its model before translating (asked for in the window)
 
 
 @dataclass
@@ -159,6 +153,8 @@ def plan(opts: Options, translator: str = "llm") -> list[tuple[str, list[str]]]:
         steps.append(("transcribe", ["{vocals}", "--mode", "song", *language]))
     else:
         steps.append(("transcribe", [opts.url, *rng, "--mode", "speech", *language]))
+    if opts.translate_to and opts.get_ollama:
+        steps.append(("ollama", []))
     if opts.translate_to:
         steps.append(("translate", translate_args(opts.translate_to, opts.language, translator)))
     if opts.accent and accent_possible(opts.language):
@@ -228,6 +224,7 @@ class InfoQuery:
 STEP_TITLES = {
     "vocals": "Separating the vocals",
     "transcribe": "Transcribing",
+    "ollama": "Getting Ollama",
     "translate": "Translating",
     "accent": "Recognising the accent",
 }
@@ -332,7 +329,7 @@ class Runner:
         self._whole = opts.start is None and opts.end is None
         with tempfile.TemporaryDirectory(prefix="language-gui-") as tmp:
             vocals = str(Path(tmp) / "vocals.wav")
-            state = ollama.status() if opts.translate_to else ollama.Status.READY
+            state = ollama.status() if opts.translate_to and not opts.get_ollama else ollama.Status.READY
             steps = plan(opts, translator(state))
             for index, (tool, args) in enumerate(steps, 1):
                 args = [vocals if a == "{vocals}" else a for a in args]
@@ -349,6 +346,8 @@ class Runner:
                     if not result.transcript.strip():
                         result.notes.append("No speech or singing found.")
                         break
+                elif tool == "ollama":
+                    state = ollama_get.get(self.on_event, lambda: self._cancelled)
                 elif tool == "translate":
                     self._translate(result, opts.translate_to, state)
                 elif tool == "accent":
@@ -361,12 +360,16 @@ class Runner:
                     self._run(tool, args)
         return result
 
-    def translate(self, result: Result, to: str) -> Result:
-        """Translate a finished run's transcript (again), without transcribing again."""
+    def translate(self, result: Result, to: str, get_ollama: bool = False) -> Result:
+        """Translate a finished run's transcript (again), without transcribing again; get Ollama first if asked."""
         if not result.transcript.strip():
             raise StepFailed("nothing to translate yet: run a transcription first")
-        state = ollama.status()
-        self.on_event("step", (1, 1, STEP_TITLES["translate"]))
+        if get_ollama:
+            self.on_event("step", (1, 2, STEP_TITLES["ollama"]))
+            state = ollama_get.get(self.on_event, lambda: self._cancelled)
+        else:
+            state = ollama.status()
+        self.on_event("step", (*((2, 2) if get_ollama else (1, 1)), STEP_TITLES["translate"]))
         self._translate(result, to, state)
         return result
 
