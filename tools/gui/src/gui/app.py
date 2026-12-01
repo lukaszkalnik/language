@@ -14,20 +14,9 @@ from tkinter import ttk
 
 from . import livetext, offer, ollama, settings, setup
 from .languages import LANGUAGES, accent_possible, choice_code, choice_for, language_name, spoken_choices
-from .pipeline import (
-    Cancelled,
-    InfoQuery,
-    Options,
-    Result,
-    Runner,
-    StepFailed,
-    format_result,
-    format_summary,
-    format_transcript,
-    format_translation,
-    looks_like_input,
-)
+from .pipeline import Cancelled, InfoQuery, Options, Result, Runner, StepFailed, looks_like_input
 from .rangeslider import RangeSlider
+from .resulttext import format_result, format_summary, format_transcript, format_translation
 from .selector import Selector
 from .timerange import format_time
 

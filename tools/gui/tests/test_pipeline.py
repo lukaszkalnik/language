@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gui import languages, ollama, ollama_get, pipeline
+from gui import languages, ollama, ollama_get, pipeline, resulttext
 from gui.pipeline import Options, Runner, StepFailed
 
 # Stands in for the real tools: behaves by tool name, takes no models.
@@ -118,8 +118,8 @@ def test_run_speech_translate_accent(fake, monkeypatch):
     assert result.translation.strip() == "[en>de] hallo Welt" and result.translated_to == "de"
     assert result.accent.strip() == "us  80%"
     tip = ollama.tip(ollama.Status.NOT_INSTALLED)
-    assert pipeline.format_summary(result) == f"LANGUAGE\nEnglish (en, 98%)\n\nACCENT\nus  80%\n\n{tip}\n"
-    text = pipeline.format_result(result)
+    assert resulttext.format_summary(result) == f"LANGUAGE\nEnglish (en, 98%)\n\nACCENT\nus  80%\n\n{tip}\n"
+    text = resulttext.format_result(result)
     assert text.startswith(f"LANGUAGE\nEnglish (en, 98%)\n\nACCENT\nus  80%\n\n{tip}\n\nTRANSCRIPT\nhello world\n\n")
     assert text.endswith("TRANSLATION (German)\n[en>de] hallo Welt\n")  # the tip is not part of the translation
     assert ("status", "Language: en (98%)") in events
@@ -243,8 +243,8 @@ def test_run_song_skips_accent_for_other_languages(fake, monkeypatch):
     assert result.transcript.strip() == "hello world"
     assert result.accent == ""
     assert "English only, this is Polish" in result.notes[0]
-    assert pipeline.format_result(result).startswith("LANGUAGE\nPolish (pl, 98%)\n\nAccent recognition skipped")
-    assert pipeline.format_transcript(result) == "hello world\n"
+    assert resulttext.format_result(result).startswith("LANGUAGE\nPolish (pl, 98%)\n\nAccent recognition skipped")
+    assert resulttext.format_transcript(result) == "hello world\n"
 
 
 def test_failure_reports_the_error_line(fake, monkeypatch):
@@ -351,7 +351,7 @@ def test_run_warns_about_other_languages(fake, monkeypatch):
         ("Other languages may be spoken: detection found English 60% at 0:10, 1:30; German 40% at 0:50 "
          "(in 3 parts checked). Everything was transcribed as Breton; choose Automatic as the spoken "
          "language to give each passage its own.")]
-    assert "Other languages may be spoken" in pipeline.format_summary(result)
+    assert "Other languages may be spoken" in resulttext.format_summary(result)
 
 
 def test_spoken_language_choices():
