@@ -198,7 +198,7 @@ def test_stop_while_getting_ollama_keeps_the_transcript(fake, monkeypatch):
     runner = Runner(command=fake)
     result = runner.run(Options("URL", "speech", "de", True, get_ollama=True))
     assert result.transcript.strip() == "hello world" and result.translation == "" and result.accent == ""
-    assert "press Translate" in result.notes[0]
+    assert "press Translate" in result.translation_notes[0] and not result.notes
 
 
 def test_failing_to_get_ollama_translates_offline(fake, monkeypatch):
@@ -209,8 +209,11 @@ def test_failing_to_get_ollama_translates_offline(fake, monkeypatch):
     monkeypatch.setattr(ollama, "status", lambda: ollama.Status.NOT_INSTALLED)
     result = Runner(command=fake).run(Options("URL", "speech", "de", get_ollama=True))
     assert result.translation.strip() == "[en>de] hallo Welt"
-    assert result.notes == ["Getting Ollama failed: could not download Ollama: no network"]
-    assert ollama.LINK in result.translation_notes[0]
+    assert result.translation_notes[0] == "Getting Ollama failed: could not download Ollama: no network"
+    assert ollama.LINK in result.translation_notes[1] and not result.notes
+    monkeypatch.setattr(ollama, "status", lambda: ollama.Status.READY)
+    Runner(command=fake).translate(result, "de")
+    assert result.translation_notes == []  # translated with Ollama later: the failure is no longer news
 
 
 def test_plan_gets_ollama_only_for_a_translation():

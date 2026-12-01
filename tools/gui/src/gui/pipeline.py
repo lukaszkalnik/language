@@ -206,6 +206,7 @@ class Runner:
         self._proc: subprocess.Popen | None = None
         self._cancelled = False
         self._whole = False  # the run covers the whole input (its length can be read off)
+        self._ollama_failed: str | None = None  # why getting Ollama failed: a note with the offline translation
 
     def cancel(self) -> None:
         self._cancelled = True
@@ -300,15 +301,16 @@ class Runner:
         """A run's step "Getting Ollama", which never loses the transcript made before it.
 
         Failed: the run translates offline, with a note why. Stopped: None, the run ends with what
-        it has; Translate resumes the download.
+        it has; Translate resumes the download. Both notes go with the translation, so the next
+        translation replaces them.
         """
         try:
             return ollama_get.get(self.on_event, lambda: self._cancelled)
         except StepFailed as exc:
-            result.notes.append(f"Getting Ollama failed: {exc}")
+            self._ollama_failed = f"Getting Ollama failed: {exc}"
             return ollama.status()
         except Cancelled:
-            result.notes.append("Stopped while getting Ollama: press Translate to go on with the download.")
+            result.translation_notes = ["Stopped while getting Ollama: press Translate to go on with the download."]
             return None
 
     def translate(self, result: Result, to: str, get_ollama: bool = False) -> Result:
@@ -328,4 +330,4 @@ class Runner:
         args = translate_args(to, result.language_code, translator(state))
         translation, _ = self._run("translate", args, stdin=result.transcript)
         result.translation, result.translated_to = translation, to
-        result.translation_notes = [t for t in [ollama.tip(state)] if t]
+        result.translation_notes = [t for t in [self._ollama_failed, ollama.tip(state)] if t]
