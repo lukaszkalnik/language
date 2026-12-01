@@ -13,8 +13,9 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 from . import livetext, offer, ollama, settings, setup
+from .info import InfoQuery, looks_like_input
 from .languages import LANGUAGES, accent_possible, choice_code, choice_for, language_name, spoken_choices
-from .pipeline import Cancelled, InfoQuery, Options, Result, Runner, StepFailed, looks_like_input
+from .pipeline import Cancelled, Options, Result, Runner, StepFailed
 from .rangeslider import RangeSlider
 from .resulttext import format_result, format_summary, format_transcript, format_translation
 from .selector import Selector

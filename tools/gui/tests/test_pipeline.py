@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gui import languages, ollama, ollama_get, pipeline, resulttext
+from gui import info, languages, ollama, ollama_get, pipeline, resulttext
 from gui.pipeline import Options, Runner, StepFailed
 
 # Stands in for the real tools: behaves by tool name, takes no models.
@@ -212,29 +212,29 @@ def test_translate_needs_a_transcript(fake):
 
 
 def test_info_query(fake):
-    assert pipeline.InfoQuery(command=fake).run("URL") == {"type": "youtube", "title": "T", "duration": 212.0}
+    assert info.InfoQuery(command=fake).run("URL") == {"type": "youtube", "title": "T", "duration": 212.0}
     with pytest.raises(StepFailed, match="Live streams"):
-        pipeline.InfoQuery(command=fake).run("live")
-    query = pipeline.InfoQuery(command=fake)
+        info.InfoQuery(command=fake).run("live")
+    query = info.InfoQuery(command=fake)
     query.cancel()
     with pytest.raises(pipeline.Cancelled):
         query.run("URL")
 
 
 def test_parse_info():
-    assert pipeline.parse_info('note\n{"duration": 5.0}\n') == {"duration": 5.0}
+    assert info.parse_info('note\n{"duration": 5.0}\n') == {"duration": 5.0}
     with pytest.raises(StepFailed):
-        pipeline.parse_info("nothing\n")
+        info.parse_info("nothing\n")
 
 
 def test_looks_like_input(tmp_path):
     song = tmp_path / "song.mp3"
     song.write_bytes(b"x")
-    assert pipeline.looks_like_input("https://www.youtube.com/watch?v=abc")
-    assert pipeline.looks_like_input("youtu.be/abc") and pipeline.looks_like_input("youtube.com/watch?v=x")
-    assert pipeline.looks_like_input(str(song))
-    assert not pipeline.looks_like_input("") and not pipeline.looks_like_input("https:/")
-    assert not pipeline.looks_like_input(str(tmp_path / "missing.mp3"))
+    assert info.looks_like_input("https://www.youtube.com/watch?v=abc")
+    assert info.looks_like_input("youtu.be/abc") and info.looks_like_input("youtube.com/watch?v=x")
+    assert info.looks_like_input(str(song))
+    assert not info.looks_like_input("") and not info.looks_like_input("https:/")
+    assert not info.looks_like_input(str(tmp_path / "missing.mp3"))
 
 
 def test_run_song_skips_accent_for_other_languages(fake, monkeypatch):
@@ -320,9 +320,9 @@ def test_run_reports_the_length_when_info_gave_none(fake, tmp_path):
 
 
 def test_old_tools_without_info_get_a_clear_message():
-    assert "older than this window" in pipeline.explain_info_error(
+    assert "older than this window" in info.explain_info_error(
         "transcribe: error: unrecognized arguments: --info")
-    assert pipeline.explain_info_error("x: error: private") == "x: error: private"
+    assert info.explain_info_error("x: error: private") == "x: error: private"
 
 
 def test_plan_with_a_chosen_language():
