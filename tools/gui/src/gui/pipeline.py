@@ -281,7 +281,9 @@ class Runner:
                         result.notes.append("No speech or singing found.")
                         break
                 elif tool == "ollama":
-                    state = ollama_get.get(self.on_event, lambda: self._cancelled)
+                    state = self._get_ollama(result)
+                    if state is None:
+                        break
                 elif tool == "translate":
                     self._translate(result, opts.translate_to, state)
                 elif tool == "accent":
@@ -293,6 +295,21 @@ class Runner:
                 else:
                     self._run(tool, args)
         return result
+
+    def _get_ollama(self, result: Result) -> ollama.Status | None:
+        """A run's step "Getting Ollama", which never loses the transcript made before it.
+
+        Failed: the run translates offline, with a note why. Stopped: None, the run ends with what
+        it has; Translate resumes the download.
+        """
+        try:
+            return ollama_get.get(self.on_event, lambda: self._cancelled)
+        except StepFailed as exc:
+            result.notes.append(f"Getting Ollama failed: {exc}")
+            return ollama.status()
+        except Cancelled:
+            result.notes.append("Stopped while getting Ollama: press Translate to go on with the download.")
+            return None
 
     def translate(self, result: Result, to: str, get_ollama: bool = False) -> Result:
         """Translate a finished run's transcript (again), without transcribing again; get Ollama first if asked."""

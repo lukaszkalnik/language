@@ -188,7 +188,7 @@ def test_translate_gets_ollama_first_when_asked(fake, monkeypatch):
     assert [v for k, v in events if k == "step"] == [(1, 2, "Getting Ollama"), (2, 2, "Translating")]
 
 
-def test_stop_while_getting_ollama(fake, monkeypatch):
+def test_stop_while_getting_ollama_keeps_the_transcript(fake, monkeypatch):
     def get(report, cancelled):
         runner.cancel()
         assert cancelled()
@@ -196,8 +196,21 @@ def test_stop_while_getting_ollama(fake, monkeypatch):
 
     monkeypatch.setattr(ollama_get, "get", get)
     runner = Runner(command=fake)
-    with pytest.raises(pipeline.Cancelled):
-        runner.run(Options("URL", "speech", "de", get_ollama=True))
+    result = runner.run(Options("URL", "speech", "de", True, get_ollama=True))
+    assert result.transcript.strip() == "hello world" and result.translation == "" and result.accent == ""
+    assert "press Translate" in result.notes[0]
+
+
+def test_failing_to_get_ollama_translates_offline(fake, monkeypatch):
+    def get(report, cancelled):
+        raise StepFailed("could not download Ollama: no network")
+
+    monkeypatch.setattr(ollama_get, "get", get)
+    monkeypatch.setattr(ollama, "status", lambda: ollama.Status.NOT_INSTALLED)
+    result = Runner(command=fake).run(Options("URL", "speech", "de", get_ollama=True))
+    assert result.translation.strip() == "[en>de] hallo Welt"
+    assert result.notes == ["Getting Ollama failed: could not download Ollama: no network"]
+    assert ollama.LINK in result.translation_notes[0]
 
 
 def test_plan_gets_ollama_only_for_a_translation():
