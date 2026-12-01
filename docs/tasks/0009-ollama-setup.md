@@ -1,6 +1,6 @@
 # 0009 Ollama installed from the window
 
-Status: in progress
+Status: done
 
 ## Problem
 The window translates with Ollama (gemma4:12b) when it can, and otherwise falls back to NLLB.
@@ -161,16 +161,52 @@ the window asks before the first translation whatever the source language, and t
 "source language outside `OLLAMA_BETTER`" case in the Proposal falls away. The tip's
 "Ollama translates better" stays.
 
+## Result
+
+Built as proposed, without `OLLAMA_BETTER` (see Measurement): the window asks before every
+first translation while Ollama cannot translate, whatever the source language.
+
+- `settings.py`: `Translator` (`ASK`, `OLLAMA`, `OFFLINE`) under `translator`.
+- `ollama_get.py` (its own module: `ollama.py` and `pipeline.py` were at the function limit):
+  installs Ollama v0.40.19 (`ollama-darwin.tgz` 189 MB, unpacked 616 MB; Windows and Linux
+  archives 0.4–1.7 GB) into `<data folder>/ollama/`, with `sha256sum.txt` pinned by its own
+  hash and the archive checked against it; pulls gemma4:12b (8.0 GB) through `/api/pull`;
+  checks free disk space first. Linux archives are `.tar.zst` now, unpacked with `tar --zstd`
+  (Python's tarfile reads zstd only from 3.14).
+- `ollama.py`: `binary()` looks in the data folder last; `quick_status()` decides without
+  starting a server; `offer()` says when to ask and what (default "Translate offline now"
+  below 16 GB of memory).
+- `offer.py`: the question and the note's link. `pipeline.py`: the step "Getting Ollama"
+  between transcribing and translating, and before Translate.
+- To make room, `languages.py`, `resulttext.py` and `info.py` were split off `pipeline.py`,
+  which is now within the limits (its baseline entry is gone).
+
+Found in the real run on the Mac (16 GB) and fixed:
+- python.org's Python has no certificate authorities until its "Install Certificates" script
+  runs, so the download failed; the window now falls back to `/etc/ssl/cert.pem` (uv's Python,
+  which the app is built with, finds it anyway).
+- A failure or Stop while getting Ollama during a run replaced the finished transcript with
+  the error; now the run keeps it, translates offline with a note why (or ends with a note
+  that Translate goes on with the download), and the next translation replaces that note.
+- Ollama 0.40 keeps manifests in `manifests-v2/ollama.com/`; `model_on_disk()` looked only in
+  `manifests/`, so the window offered a download for a model that was there.
+- One download failed once with GitHub's "HTTP Error 618: jwt:expired" and worked on the next
+  try: transient, and the run fell back to NLLB as it should.
+
+Open question answered for this Mac: the `ollama` command downloaded over `urllib` gets no
+quarantine attribute (only `com.apple.provenance`) and runs without a prompt. The window was
+run from source; the packaged app (task 0003, unsigned) was not tried.
+
 ## Done when
 - ✅ The comparison is done and its table and decision are in this file; `OLLAMA_BETTER` follows
   it (or the offer is dropped, see Proposal).
-- Unit tests (no network): progress parsing of `/api/pull` lines, checksum refusal, the
+- ✅ Unit tests (no network): progress parsing of `/api/pull` lines, checksum refusal, the
   binary search order including the data folder, when the question is asked (per status,
   language, remembered choice and memory), and that a run with "also right after each run"
   asks before transcribing.
-- A real run on a Mac without Ollama: the question comes before the first translation;
+- ✅ A real run on a Mac without Ollama (Homebrew's unlinked, the models folder moved aside): the question comes before the first translation;
   Get Ollama installs it, the model downloads with progress, Stop and a second click resume
   it, the transcript is translated with Ollama, and closing the window stops the server.
   Translate offline now is remembered across restarts, and the note's link brings the offer
   back. An Ollama installed later with Homebrew is preferred and sees the model.
-- The setup intro and CHANGELOG describe it.
+- ✅ The setup intro and CHANGELOG describe it.
