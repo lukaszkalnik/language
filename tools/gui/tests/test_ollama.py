@@ -86,6 +86,10 @@ def test_quick_status_starts_nothing(places, monkeypatch):
     _touch(places / "models" / "manifests" / "registry.ollama.ai" / "library" / "gemma4" / "12b")
     assert ollama.model_on_disk()
     assert ollama.quick_status() is Status.READY  # installed with the model: it will start when needed
+    (places / "models" / "manifests").rename(places / "models" / "old")
+    assert not ollama.model_on_disk()
+    _touch(places / "models" / "manifests-v2" / "ollama.com" / "library" / "gemma4" / "12b")  # Ollama 0.40
+    assert ollama.model_on_disk()
     monkeypatch.setattr(ollama, "models", lambda timeout=2: ["llama3:8b"])
     assert ollama.quick_status() is Status.NO_MODEL  # running: its own answer counts
 

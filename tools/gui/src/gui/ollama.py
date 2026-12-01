@@ -80,8 +80,10 @@ def models_dir() -> Path:
 
 
 def model_on_disk(model: str = MODEL) -> bool:
+    """The model's manifest is there: `manifests/registry.ollama.ai/...`, or `manifests-v2/ollama.com/...`
+    since Ollama 0.40."""
     name, _, tag = model.partition(":")
-    return (models_dir() / "manifests" / "registry.ollama.ai" / "library" / name / (tag or "latest")).is_file()
+    return any(p.is_file() for p in models_dir().glob(f"manifests*/*/library/{name}/{tag or 'latest'}"))
 
 
 def start(command: str, timeout: float = START_TIMEOUT) -> list[str] | None:
