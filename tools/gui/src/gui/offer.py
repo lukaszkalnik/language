@@ -55,6 +55,11 @@ def _dialog(root: tk.Misc, question: ollama.Offer) -> Translator | None:
     buttons[question.default].focus_set()
     win.bind("<Return>", lambda e: choose(question.default))
     win.bind("<Escape>", lambda e: win.destroy())
+    win.update_idletasks()  # its size is known now: centre it over the window
+    top = root.winfo_toplevel()
+    x = top.winfo_rootx() + (top.winfo_width() - win.winfo_reqwidth()) // 2
+    y = top.winfo_rooty() + (top.winfo_height() - win.winfo_reqheight()) // 3
+    win.geometry(f"+{max(0, x)}+{max(0, y)}")
     win.grab_set()
     win.wait_window()
     return answer[0] if answer else None
