@@ -1,6 +1,6 @@
 # 0007 Faster and clearer updates
 
-Status: concept
+Status: done
 
 ## Problem
 After an update the app runs its setup again (`setup.needed()` compares the version in
@@ -31,12 +31,17 @@ touched; only our own packages are reinstalled (`--reinstall-package` for each t
   `tools/gui/src/gui/app.py` (update screen), unit tests for which steps run for a given old
   marker.
 - Old markers hold only `{"version": ...}`: treat them as "reinstall everything" once.
-- Open: put uv's cache under the app's data folder (`UV_CACHE_DIR` in `tool_env()`) so it
-  survives cache cleaners? Then deleting the app's folder also deletes the cache, and the
-  folder grows by the cache's size (several GB, prunable with `uv cache prune`). Or leave it
-  and accept the rare full download.
-- Open: a failed update must leave the previous tools usable or say clearly that setup has to
-  be run again (today a failure leaves the marker on the old version, so setup reruns).
+- Decided: uv's cache stays in its default place. Moving it under the app's folder would make
+  the first update after the move download everything again, grow the app's folder by several
+  GB and duplicate the cache of anyone who uses uv themselves; a cleaned cache only costs one
+  full download.
+- Decided: a failed update says so clearly ("The tools must be updated before Language can be
+  used") and keeps the window on the update screen with an **Update** button. Every finished
+  part is saved in the marker at once and the version last, so the next try repeats only the
+  rest (a failed first setup likewise keeps the welcome and its finished parts).
+- `uv tool install` from a path resolves from the `pyproject.toml` files, not `uv.lock`, so the
+  fingerprint covers the tool's files, `ingest`'s, the root `pyproject.toml` and the Python
+  version (tests left out); Deno's is its pin and the Python version, ffmpeg's its wheel pin.
 - `RELEASE_NOTES.md` and the changelog's "after updating" line change accordingly.
 
 ## Done when
@@ -44,3 +49,11 @@ Updating from the previous release on a Mac shows the update screen, starts by i
 finishes in under a minute when only the window changed; a version that changes one tool
 reinstalls only that tool; a first start still shows the welcome. Unit tests cover the step
 selection.
+
+## Result
+Built as described. Checked with the real `run_setup` (real uv, a scratch data folder, sources
+staged like `build.py` does): first setup 6 s from uv's cache, a version that changes only the
+window 0.1 s with no install step, a change to vocals reinstalled only vocals, and all four
+tools started afterwards; the window opened in the update state showed the update screen,
+started by itself and ended ready to run. Not checked with a packaged app updated over the
+previous release (that needs a build and the real app folder).
