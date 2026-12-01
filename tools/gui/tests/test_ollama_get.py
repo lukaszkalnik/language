@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 import shutil
+import sys
 import tarfile
 
 import pytest
@@ -9,6 +10,8 @@ import pytest
 from gui import ollama, ollama_get
 from gui.errors import Cancelled, StepFailed
 from gui.ollama_get import PullFailed, PullProgress, PullStatus
+
+EXE = "ollama.exe" if sys.platform == "win32" else "ollama"
 
 
 def test_pull_lines():
@@ -97,7 +100,7 @@ def release(tmp_path, monkeypatch):
     monkeypatch.setattr(ollama, "PLACES", [])
     monkeypatch.setattr(ollama.setup, "data_dir", lambda: tmp_path / "Language")
     monkeypatch.setattr(ollama_get, "asset", lambda: ("ollama-darwin.tgz", 100))
-    archive = _tgz({"ollama": b"#!/bin/sh\n", "libggml.dylib": b"lib"})
+    archive = _tgz({EXE: b"#!/bin/sh\n", "libggml.dylib": b"lib"})
     served = {"archive": archive}
 
     def fetch(url, target, report, cancelled):
@@ -113,14 +116,14 @@ def release(tmp_path, monkeypatch):
 def test_install_unpacks_into_the_data_folder(release, tmp_path):
     events = []
     ollama_get.install(lambda kind, value: events.append(kind), lambda: False)
-    assert ollama.binary() == str(tmp_path / "Language" / "ollama" / "ollama")
+    assert ollama.binary() == str(tmp_path / "Language" / "ollama" / EXE)
     assert (tmp_path / "Language" / "ollama" / "libggml.dylib").read_bytes() == b"lib"
     assert "progress" in events
     assert [p.name for p in (tmp_path / "Language").iterdir()] == ["ollama"]  # no download left behind
 
 
 def test_install_refuses_a_damaged_download(release, tmp_path):
-    release["archive"] = _tgz({"ollama": b"#!/bin/sh\necho evil\n"})
+    release["archive"] = _tgz({EXE: b"#!/bin/sh\necho evil\n"})
     with pytest.raises(StepFailed, match="checksum"):
         ollama_get.install(lambda kind, value: None, lambda: False)
     assert ollama.binary() is None
