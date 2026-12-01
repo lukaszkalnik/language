@@ -1,14 +1,16 @@
 """First-run setup for the packaged app: installs the tools and their helpers with uv.
 
-The app ships the workspace sources and a `uv` binary. On first start (and after an update)
-it copies the sources to the app's data folder and runs `uv tool install` for each tool into
-that folder, so nothing touches the user's own Python. uv fetches Python itself. ffmpeg and
+The app ships the workspace sources and a `uv` binary. On first start it copies the sources to
+the app's data folder and runs `uv tool install` for each tool into that folder, so nothing
+touches the user's own Python. `installed.json` remembers a fingerprint of every part it
+installed, so an update reinstalls only the parts whose sources or pinned versions changed. uv fetches Python itself. ffmpeg and
 Deno (yt-dlp's JavaScript runtime for YouTube) come from PyPI wheels, so no other download
 site is involved. Models are not fetched here: each tool downloads its model on first use.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -16,7 +18,10 @@ import stat
 import subprocess
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
+from typing import NamedTuple
 
 from . import __version__
 
@@ -49,6 +54,14 @@ Setup needs an internet connection and takes 10–30 minutes. Everything goes in
 {folder}
 
 Press “Set up” to start.
+"""
+
+UPDATING = """\
+Updating the tools for version {version}.
+
+This takes a few minutes at most; nothing large is downloaded again, and your models stay where they are.
+
+The status line below shows progress.
 """
 
 
@@ -95,14 +108,85 @@ def marker() -> Path:
     return data_dir() / "installed.json"
 
 
-def needed() -> bool:
+class Need(Enum):
+    NOTHING = "nothing"  # running from source, or installed for this version
+    FIRST_START = "first start"  # no setup has finished yet
+    UPDATE = "update"  # installed for another version
+
+
+@dataclass(frozen=True)
+class Installed:
+    """The marker: the version whose setup finished (None before the first) and each part's fingerprint."""
+
+    version: str | None = None
+    parts: dict[str, str] = field(default_factory=dict)
+
+
+def installed() -> Installed:
+    """What the marker says; older markers hold only the version, so every part counts as changed."""
+    try:
+        data = json.loads(marker().read_text())
+    except (OSError, ValueError):
+        return Installed()
+    if not isinstance(data, dict):
+        return Installed()
+    parts = data.get("parts")
+    return Installed(data.get("version"), parts if isinstance(parts, dict) else {})
+
+
+def save(state: Installed) -> None:
+    marker().parent.mkdir(parents=True, exist_ok=True)
+    marker().write_text(json.dumps({"version": state.version, "parts": state.parts}, indent=1))
+
+
+def need() -> Need:
     """Only the packaged app installs anything; from source the tools are on PATH or in the workspace."""
     if not frozen():
-        return False
-    try:
-        return json.loads(marker().read_text()).get("version") != __version__
-    except (OSError, ValueError):
-        return True
+        return Need.NOTHING
+    version = installed().version
+    if version is None:
+        return Need.FIRST_START
+    return Need.NOTHING if version == __version__ else Need.UPDATE
+
+
+def fingerprint(src: Path, tool: str) -> str:
+    """What installing a tool depends on: its sources, ingest's, the workspace's settings and Python.
+
+    `uv tool install` resolves the dependencies from the tools' `pyproject.toml` files, not from
+    `uv.lock`, so the lock file is left out. Tests do not go into the install and are left out too.
+    """
+    digest = hashlib.sha256(f"python {PYTHON}\0".encode())
+    files = [src / "pyproject.toml"]
+    for top in (src / "tools" / tool, src / "packages" / "ingest"):
+        files += [path for path in top.rglob("*") if path.is_file()
+                  and not {"tests", "__pycache__"} & set(path.relative_to(src).parts)]
+    for path in sorted(files):
+        if path.is_file():
+            digest.update(f"{path.relative_to(src).as_posix()}\0".encode())
+            digest.update(path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def wanted(src: Path) -> dict[str, str]:
+    """Every part this version installs, in install order, with the fingerprint it must have."""
+    parts = {tool: fingerprint(src, tool) for tool in TOOLS}
+    parts["deno"] = f"{DENO} python {PYTHON}"
+    parts["ffmpeg"] = FFMPEG_WHEEL
+    return parts
+
+
+def outdated(have: Installed, want: dict[str, str]) -> list[str]:
+    """The parts to install: missing ones and those whose fingerprint changed."""
+    return [part for part, value in want.items() if have.parts.get(part) != value]
+
+
+def failure(need: Need, error: str) -> str:
+    """The text the window shows when setup or an update fails."""
+    if need is Need.UPDATE:
+        return (f"Update failed: {error}\n\nThe tools must be updated before Language can be used. "
+                "Check the internet connection and press “Update” to try again; finished parts are kept.\n")
+    return (f"Setup failed: {error}\n\nCheck the internet connection and "
+            "press “Set up” to try again; finished parts are kept.\n")
 
 
 def uv_binary() -> str:
@@ -115,19 +199,23 @@ def uv_binary() -> str:
     return found
 
 
-def commands(uv: str, src: Path) -> list[tuple[str, list[str]]]:
-    """(what, command) for every install step, in order."""
-    steps = [
-        (f"Installing {tool}", [
-            uv, "tool", "install", "--python", PYTHON, "--reinstall-package", tool,
-            "--reinstall-package", "ingest", str(src / "tools" / tool)])
-        for tool in TOOLS
-    ]
-    steps.append(("Installing Deno (for YouTube)", [uv, "tool", "install", "--python", PYTHON, DENO]))
-    steps.append(("Fetching ffmpeg", [
+class Step(NamedTuple):
+    part: str  # the key in `wanted()`
+    what: str  # shown in the window
+    command: list[str]
+
+
+def commands(uv: str, src: Path, parts: list[str]) -> list[Step]:
+    """The install step of every part given, in that order."""
+    steps = {tool: Step(tool, f"Installing {tool}", [
+        uv, "tool", "install", "--python", PYTHON, "--reinstall-package", tool,
+        "--reinstall-package", "ingest", str(src / "tools" / tool)]) for tool in TOOLS}
+    steps["deno"] = Step("deno", "Installing Deno (for YouTube)",
+                         [uv, "tool", "install", "--python", PYTHON, DENO])
+    steps["ffmpeg"] = Step("ffmpeg", "Fetching ffmpeg", [
         uv, "run", "--no-project", "--python", PYTHON, "--with", FFMPEG_WHEEL, "python", "-c",
-        "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"]))
-    return steps
+        "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"])
+    return [steps[part] for part in parts]
 
 
 def install_ffmpeg(path: str) -> Path:
@@ -138,32 +226,43 @@ def install_ffmpeg(path: str) -> Path:
     return target
 
 
+def run_step(step: Step, env: dict, on_status: Callable[[str], None]) -> None:
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    proc = subprocess.Popen(step.command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace", env=env, creationflags=flags)
+    assert proc.stdout is not None
+    lines = []
+    for raw in proc.stdout:
+        if line := raw.strip():
+            lines.append(line)
+            on_status(line)
+    if proc.wait() != 0:
+        raise RuntimeError(f"{step.what} failed: {lines[-1] if lines else 'no output'}")
+    if step.part == "ffmpeg":
+        install_ffmpeg(lines[-1])
+
+
 def run_setup(on_status: Callable[[str], None],
               on_step: Callable[[int, int, str], None] = lambda i, n, title: None) -> None:
-    """Install everything. Safe to run again after a failure or an update."""
+    """Install what is missing or changed. Safe to run again after a failure or an update.
+
+    Each finished part is saved in the marker at once, so a failed run repeats only the rest;
+    the version is saved last, so until everything is installed the window asks for setup.
+    """
     uv = uv_binary()
     src = data_dir() / "src"
     on_status("Copying the tools...")
     if src.exists():
         shutil.rmtree(src)
     shutil.copytree(bundle_dir() / "src", src)
-    env = tool_env()
-    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-    steps = commands(uv, src)
-    for index, (what, cmd) in enumerate(steps, 1):
-        on_step(index, len(steps), what)
-        on_status(f"{what}...")
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                encoding="utf-8", errors="replace", env=env, creationflags=flags)
-        lines = []
-        for line in proc.stdout:
-            lines.append(line.strip())
-            if line.strip():
-                on_status(line.strip())
-        if proc.wait() != 0:
-            tail = next((ln for ln in reversed(lines) if ln), "no output")
-            raise RuntimeError(f"{what} failed: {tail}")
-        if what == "Fetching ffmpeg":
-            install_ffmpeg([ln for ln in lines if ln][-1])
-    marker().write_text(json.dumps({"version": __version__}))
+    have, want = installed(), wanted(src)
+    steps = commands(uv, src, outdated(have, want))
+    parts = dict(have.parts)
+    for index, step in enumerate(steps, 1):
+        on_step(index, len(steps), step.what)
+        on_status(f"{step.what}...")
+        run_step(step, tool_env(), on_status)
+        parts[step.part] = want[step.part]
+        save(Installed(have.version, parts))
+    save(Installed(__version__, {part: want[part] for part in want}))
     on_status("Setup finished.")

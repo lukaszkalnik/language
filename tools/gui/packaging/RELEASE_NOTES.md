@@ -28,6 +28,11 @@ and wait. Then, the first time you use each feature, its model is downloaded:
 transcription 3.1 GB, song vocals 0.3 GB, accent 0.1 GB, offline translation 2.5 GB.
 No account or token is needed.
 
+**Updating:** Mac: drag the new **Language** onto Applications and replace the old one; Windows: run
+the new `.exe`.
+On its first start the window updates its tools by itself, reinstalling only what changed;
+your models are kept.
+
 **Better translations (optional):** install [Ollama](https://ollama.com), open it and download
 the `gemma4:12b` model (7.7 GB). Language uses it automatically when Ollama is running;
 otherwise it translates offline with NLLB, which is simpler and less accurate.

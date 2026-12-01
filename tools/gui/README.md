@@ -44,7 +44,7 @@ accent on top, the transcript and the translation side by side in two panes.
 [`packaging/build.py`](packaging/build.py) builds it with PyInstaller (the
 [release workflow](../../.github/workflows/release.yml) runs it on macOS and Windows for a
 `v*` tag and publishes the files as a GitHub release). The app contains the window, a `uv`
-binary and the workspace sources. On first start (and after an update) it shows a **Set up**
+binary and the workspace sources. On first start it shows a **Set up**
 step that, with that uv and into the app's own folder
 (`~/Library/Application Support/Language`, `%LOCALAPPDATA%\Language`):
 
@@ -52,6 +52,12 @@ step that, with that uv and into the app's own folder
    (uv fetches Python 3.12 itself);
 2. installs Deno (yt-dlp's JavaScript runtime for YouTube) from its PyPI package;
 3. copies ffmpeg out of the `imageio-ffmpeg` wheel.
+
+`installed.json` in that folder records the version and a fingerprint of each part (a tool's
+sources with `ingest`'s and Python's version; the pinned Deno and ffmpeg versions). After an
+update the window shows a short **Updating** screen instead of the welcome and starts by itself;
+it reinstalls only the parts whose fingerprint changed, so an update that changes only the window
+installs nothing. Large dependencies come from uv's cache either way.
 
 Tools are then run from that folder's `bin`, which also goes first on `PATH`, since apps
 started from the Finder do not see Homebrew. Models download on first use of each tool; none is

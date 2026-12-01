@@ -290,16 +290,6 @@
                 }
             }
         ],
-        "./tools/gui/src/gui/setup.py": [
-            {
-                "code": "reportOptionalIterable",
-                "range": {
-                    "startColumn": 20,
-                    "endColumn": 31,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./tools/transcribe/src/transcribe/diarize.py": [
             {
                 "code": "reportCallIssue",

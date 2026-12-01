@@ -5,6 +5,13 @@ important changes first. The section for a release opens its GitHub release note
 
 ## Unreleased
 
+- **Updates are quick and say what they do.** After updating, the window no longer shows the
+  first-start welcome with its "2–3 GB, 10–30 minutes": it shows a short "Updating the tools"
+  screen and starts by itself, without pressing Set up. It reinstalls only the tools that
+  changed, so an update that changes only the window is done in a second, and others in under
+  a minute when the large parts are still in uv's cache. If an update fails, the window says the
+  tools must be updated before it can be used, and **Update** continues where it stopped. This
+  first update from 0.4.1 still reinstalls every tool once (a few minutes).
 - **Better translations without a terminal.** Before your first translation the window now
   asks whether to get Ollama, which translated better than the offline translator in every
   language pair we compared (it keeps names and set phrases right, and does not leave

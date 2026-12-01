@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
-from . import livetext, offer, ollama, settings, setup
+from . import __version__, livetext, offer, ollama, settings, setup
 from .info import InfoQuery, looks_like_input
 from .languages import LANGUAGES, accent_possible, choice_code, choice_for, language_name, spoken_choices
 from .pipeline import Cancelled, Options, Result, Runner, StepFailed
@@ -33,7 +33,7 @@ class App:
         self.runner: Runner | None = None
         self.result: Result | None = None
         self._job = ""  # "run" or "translate" while one is going
-        self._needs_setup = setup.needed()
+        self._setup = setup.need()
         self._info: InfoQuery | None = None
         self._info_url = ""
         self._info_gen = 0
@@ -136,11 +136,8 @@ class App:
         root.after(100, self._poll)
         root.after(1000, self._tick)
         self._set_icon()
-        if self._needs_setup:
-            self._set_output(setup.INTRO.format(folder=setup.data_dir()))
-            self.transcript_title.set("Before the first use")
-            self.run_button.configure(text="Set up", command=self.start_setup)
-            self.status.set("First start: the tools need to be installed once.")
+        if self._setup is not setup.Need.NOTHING:
+            self._show_setup()
 
     def _background(self) -> str:
         try:
@@ -173,11 +170,26 @@ class App:
             except tk.TclError:
                 pass
 
+    def _show_setup(self) -> None:
+        """The first start explains what gets installed and waits for Set up; an update just starts."""
+        if self._setup is setup.Need.UPDATE:
+            self.transcript_title.set("Updating")
+            self.run_button.configure(text="Update", command=self.start_setup)
+            self.start_setup()
+            return
+        self._set_output(setup.INTRO.format(folder=setup.data_dir()))
+        self.transcript_title.set("Before the first use")
+        self.run_button.configure(text="Set up", command=self.start_setup)
+        self.status.set("First start: the tools need to be installed once.")
+
     def start_setup(self) -> None:
         self.run_button.configure(state="disabled")
         self._start_busy()
-        self._set_output(setup.INTRO.format(folder=setup.data_dir()).rsplit("Press", 1)[0]
-                         + "Installing... the status line below shows progress.\n")
+        if self._setup is setup.Need.UPDATE:
+            self._set_output(setup.UPDATING.format(version=__version__))
+        else:
+            self._set_output(setup.INTRO.format(folder=setup.data_dir()).rsplit("Press", 1)[0]
+                             + "Installing... the status line below shows progress.\n")
 
         def work():
             try:
@@ -289,7 +301,7 @@ class App:
     def _fetch_info(self) -> None:
         self._info_after = None
         url = self.url.get().strip()
-        if url == self._info_url or self._needs_setup:
+        if url == self._info_url or self._setup is not setup.Need.NOTHING:
             return
         if self._info:
             self._info.cancel()
@@ -434,8 +446,8 @@ class App:
         self._busy = False
         self.bar.stop()
         self.bar.configure(mode="determinate", value=100 if kind in ("done", "translated", "setup-done") else 0)
-        took = _clock(time.monotonic() - self._run_started)
-        self.step_text.set({"done": "Finished", "translated": "Translated", "setup-done": "Set up finished",
+        took = format_time(time.monotonic() - self._run_started)
+        self.step_text.set({"done": "Finished", "translated": "Translated", "setup-done": "Tools ready",
                             "stopped": "Stopped"}.get(kind, "Failed"))
         self.clock.set(f"took {took}")
 
@@ -473,14 +485,14 @@ class App:
         _, t0, f0 = self._phase
         if now - t0 > 5 and fraction - f0 > 0.02 and fraction < 1:
             left = (now - t0) / (fraction - f0) * (1 - fraction)
-            text += f" · about {_clock(left)} left"
+            text += f" · about {format_time(left)} left"
         self.status.set(text[:200])
 
     def _tick(self) -> None:
         if self._busy:
             now = time.monotonic()
-            step = _clock(now - self._step_started)
-            total = _clock(now - self._run_started)
+            step = format_time(now - self._step_started)
+            total = format_time(now - self._run_started)
             self.clock.set(step if step == total else f"{step} · total {total}")
         self.root.after(1000, self._tick)
 
@@ -509,20 +521,19 @@ class App:
                     continue
                 self._stop_busy(kind)
                 if kind == "setup-done":
-                    self._needs_setup = False
+                    self._setup = setup.Need.NOTHING
                     self.transcript_title.set("Transcript")
                     self.run_button.configure(text="Run", command=self.start, state="normal")
                     self._set_output("Ready. Paste a URL and press Run.\n\nThe first run of each feature "
                                      "downloads its model; the status line shows the progress.\n")
-                    self.status.set("Setup finished.")
+                    self.status.set("Tools ready.")
                     self._info_url = ""
                     self._fetch_info()
                     continue
                 if kind == "setup-failed":
                     self.run_button.configure(state="normal")
-                    self._set_output(f"Setup failed: {value}\n\nCheck the internet connection and "
-                                     "press “Set up” to try again; finished parts are kept.\n")
-                    self.status.set("Setup failed.")
+                    self._set_output(setup.failure(self._setup, value))
+                    self.status.set("Update failed." if self._setup is setup.Need.UPDATE else "Setup failed.")
                     continue
                 job, self._job = self._job, ""
                 self.runner = None
@@ -548,11 +559,6 @@ class App:
         except queue.Empty:
             pass
         self.root.after(100, self._poll)
-
-
-def _clock(seconds: float) -> str:
-    s = int(max(0, seconds))
-    return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
 
 
 def main() -> int:
