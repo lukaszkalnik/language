@@ -159,3 +159,22 @@ def test_download_size(monkeypatch, tmp_path):
     monkeypatch.setattr(ollama, "binary", lambda: "/opt/homebrew/bin/ollama")
     monkeypatch.setattr(ollama, "model_on_disk", lambda: True)
     assert ollama_get.download_size() == 0
+
+
+def test_https_falls_back_to_the_system_certificates(monkeypatch, tmp_path):
+    import ssl
+
+    loaded = []
+
+    class Empty(ssl.SSLContext):
+        def cert_store_stats(self):
+            return {"x509_ca": 0}
+
+        def load_verify_locations(self, cafile=None, capath=None, cadata=None):
+            loaded.append(cafile)
+
+    monkeypatch.setattr(ollama_get.ssl, "create_default_context", lambda: Empty(ssl.PROTOCOL_TLS_CLIENT))
+    bundle = tmp_path / "cert.pem"
+    bundle.write_text("", encoding="utf-8")
+    ollama_get.https([str(tmp_path / "missing.pem"), str(bundle)])
+    assert loaded == [str(bundle)]

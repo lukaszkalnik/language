@@ -16,6 +16,7 @@ import hashlib
 import json
 import platform
 import shutil
+import ssl
 import subprocess
 import sys
 import tarfile
@@ -46,6 +47,8 @@ ASSETS = {  # (sys.platform, machine) -> (archive, its size in bytes)
 UNPACKED = 4  # free space for the archive and what it unpacks to, as a multiple of the archive
 MODEL_BYTES = 8_021_618_941  # gemma4:12b, all its layers (Ollama's registry, December 2026)
 CHUNK = 1 << 20
+# Where systems keep their certificate authorities, for a Python that knows none (python.org's on macOS).
+CA_FILES = ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt")
 
 # How the work reports to the window (Runner.on_event): ("progress", (fraction, label)) or ("status", text).
 Report = Callable[[str, object], None]
@@ -92,10 +95,20 @@ def checksum(archive: Path, sums: str) -> None:
                          "match); nothing was installed. Try again.")
 
 
+def https(ca_files: Iterable[str] = CA_FILES) -> ssl.SSLContext:
+    """A verifying context for downloads, with the system's certificate authorities if Python has none."""
+    context = ssl.create_default_context()
+    if not context.cert_store_stats()["x509_ca"]:
+        found = next((f for f in ca_files if Path(f).is_file()), None)
+        if found:
+            context.load_verify_locations(cafile=found)
+    return context
+
+
 def _sums() -> str:
     """The release's sha256sum.txt, refused unless it is the one pinned here."""
     try:
-        with urllib.request.urlopen(RELEASE + "sha256sum.txt", timeout=60) as resp:
+        with urllib.request.urlopen(RELEASE + "sha256sum.txt", timeout=60, context=https()) as resp:
             data = resp.read()
     except OSError as exc:
         raise StepFailed(f"could not download Ollama: {exc}") from None
@@ -107,7 +120,7 @@ def _sums() -> str:
 def fetch(url: str, target: Path, report: Report, cancelled: Callable[[], bool]) -> None:
     """Download url to target with progress; Cancelled when stopped."""
     try:
-        with urllib.request.urlopen(url, timeout=60) as resp, target.open("wb") as out:
+        with urllib.request.urlopen(url, timeout=60, context=https()) as resp, target.open("wb") as out:
             _copy(resp, out, int(resp.headers.get("Content-Length") or 0), report, cancelled)
     except OSError as exc:
         raise StepFailed(f"could not download Ollama: {exc}") from None
