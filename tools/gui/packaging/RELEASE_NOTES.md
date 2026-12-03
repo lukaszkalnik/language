@@ -33,9 +33,10 @@ the new `.exe`.
 On its first start the window updates its tools by itself, reinstalling only what changed;
 your models are kept.
 
-**Better translations (optional):** install [Ollama](https://ollama.com), open it and download
-the `gemma4:12b` model (7.7 GB). Language uses it automatically when Ollama is running;
-otherwise it translates offline with NLLB, which is simpler and less accurate.
+**Better translations (optional):** before your first translation the window asks whether to get
+Ollama; **Get Ollama** downloads it and its model (about 8 GB once on a Mac). It needs about 10 GB of
+free memory while translating; without it Language translates offline with NLLB, which is simpler
+and less accurate.
 
 On Windows everything runs on the processor, so transcription takes about as long as the audio
 (or longer); on a Mac it is several times faster.
