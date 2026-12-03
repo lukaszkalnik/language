@@ -55,5 +55,13 @@ Built as described. Checked with the real `run_setup` (real uv, a scratch data f
 staged like `build.py` does): first setup 6 s from uv's cache, a version that changes only the
 window 0.1 s with no install step, a change to vocals reinstalled only vocals, and all four
 tools started afterwards; the window opened in the update state showed the update screen,
-started by itself and ended ready to run. Not checked with a packaged app updated over the
-previous release (that needs a build and the real app folder).
+started by itself and ended ready to run.
+
+Checked later with the packaged macOS app (test builds with raised version numbers, a scratch
+home folder set up by 0.4.1's setup code, uv's cache full): from 0.4.1 the update started by
+itself and reinstalled every tool in 2.6 s; a version that changes only the window took 0.8 s
+with no install step; a change to vocals reinstalled only vocals (0.7 s). With the connection
+cut the window showed the failure and an enabled **Update**, the marker kept the old version,
+and starting the app again finished the update. The **Update** button itself was only pressed
+from code, in the window run from source: the retry finished. Not checked: an empty uv cache,
+a transcription after the update, replacing the app in `/Applications`, Windows.
